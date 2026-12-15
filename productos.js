@@ -52,7 +52,7 @@ const PRODUCTOS = [
   // ----- HOMBRE · 25 € -----
   { categoria: 'hombre', nombre: 'Phantom Elixir', precio: 25, ml: '', notas: '', foto: 'img/hombre-01.jpg' },
   { categoria: 'hombre', nombre: 'Million Gold', precio: 25, ml: '', notas: '', foto: 'img/hombre-02.jpg' },
-  { categoria: 'hombre', nombre: 'The One, precio: 25, ml: '', notas: '', foto: 'img/hombre-03.jpg' },
+  { categoria: 'hombre', nombre: 'The One', precio: 25, ml: '', notas: '', foto: 'img/hombre-03.jpg' },
   { categoria: 'hombre', nombre: 'Invictus', precio: 25, ml: '', notas: '', foto: 'img/hombre-04.jpg' },
   { categoria: 'hombre', nombre: '1 Million', precio: 25, ml: '', notas: '', foto: 'img/hombre-05.jpg' },
   { categoria: 'hombre', nombre: 'Bleu de Chanel', precio: 25, ml: '', notas: '', foto: 'img/hombre-06.jpg' },
