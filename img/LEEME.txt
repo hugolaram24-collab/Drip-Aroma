@@ -1,0 +1,9 @@
+Mete aquí las fotos de los productos.
+
+Los nombres tienen que coincidir con el campo "foto" de productos.js, por ejemplo:
+  img/mujer-01.jpg
+  img/hombre-05.jpg
+  img/estuche-02.jpg
+
+Consejo: fotos cuadradas o verticales (4:5), fondo limpio, y que no pesen más de ~300 KB
+(puedes comprimirlas en squoosh.app).
