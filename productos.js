@@ -100,12 +100,13 @@ const PRODUCTOS = [
   { categoria: 'suelto', nombre: 'Vanilla 28', precio: 10, ml: '', notas: '', foto: 'img/suelto-09.jpg' },
   { categoria: 'suelto', nombre: 'Eden Sparkling Lychee 39', precio: 10, ml: '', notas: '', foto: 'img/suelto-10.jpg' },
   { categoria: 'suelto', nombre: 'Eden Juicy Apple 01', precio: 10, ml: '', notas: '', foto: 'img/suelto-11.jpg' },
-  { categoria: 'suelto', nombre: 'Suelto 12', precio: 10, ml: '', notas: '', foto: 'img/suelto-12.jpg' },
-  { categoria: 'suelto', nombre: 'Suelto 13', precio: 10, ml: '', notas: '', foto: 'img/suelto-13.jpg' },
-  { categoria: 'suelto', nombre: 'Suelto 14', precio: 10, ml: '', notas: '', foto: 'img/suelto-14.jpg' },
+  { categoria: 'suelto', nombre: 'Erba Pura', precio: 10, ml: '', notas: '', foto: 'img/suelto-12.jpg' },
+  { categoria: 'suelto', nombre: 'Erba Gold', precio: 10, ml: '', notas: '', foto: 'img/suelto-13.jpg' },
+  { categoria: 'suelto', nombre: 'Coro', precio: 10, ml: '', notas: '', foto: 'img/suelto-14.jpg' },
 
   // ----- PACK · 15 € -----
-  { categoria: 'pack', nombre: 'Pack 01', precio: 15, ml: '', notas: '', foto: 'img/pack-01.jpg' },
-  { categoria: 'pack', nombre: 'Pack 02', precio: 15, ml: '', notas: '', foto: 'img/pack-02.jpg' },
-  { categoria: 'pack', nombre: 'Pack 03', precio: 15, ml: '', notas: '', foto: 'img/pack-03.jpg' },
+  { categoria: 'pack', nombre: 'Pack 5 brumas', precio: 20, ml: '', notas: '', foto: 'img/pack-01.jpg' },
+  { categoria: 'pack', nombre: 'Pack de bruma + crema + gel', precio: 15, ml: '', notas: '', foto: 'img/pack-02.jpg' },
+  { categoria: 'pack', nombre: 'Pack 4 piezas Xerjoff', precio: 15, ml: '', notas: '', foto: 'img/pack-03.jpg' },
+  { categoria: 'pack', nombre: 'Pack 4 piezas Yara', precio: 15, ml: '', notas: '', foto: 'img/pack-03.jpg' },
 ];
