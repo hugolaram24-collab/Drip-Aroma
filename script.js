@@ -64,11 +64,21 @@ function normalizar(p) {
   };
 }
 
+// Acepta el enlace normal de la hoja (…/spreadsheets/d/ID/edit) o uno publicado como CSV
+function enlaceCSV(enlace) {
+  const id = enlace.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/);
+  if (id) {
+    return `https://docs.google.com/spreadsheets/d/${id[1]}/gviz/tq?tqx=out:csv&headers=1&sheet=Stock`;
+  }
+  return enlace;
+}
+
 async function cargarCatalogo() {
   let lista = PRODUCTOS;
   if (CONFIG.hojaStock) {
     try {
-      const url = CONFIG.hojaStock + (CONFIG.hojaStock.includes('?') ? '&' : '?') + 't=' + Date.now();
+      const base = enlaceCSV(CONFIG.hojaStock);
+      const url = base + (base.includes('?') ? '&' : '?') + 't=' + Date.now();
       const r = await fetch(url, { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       lista = leerCSV(await r.text());

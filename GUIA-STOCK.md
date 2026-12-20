@@ -8,24 +8,24 @@ Solo se muestran los productos con **stock = SI**. Si pones **NO**, desaparecen 
 
 ---
 
-## 1. Crear la hoja (lo haces una vez)
+## 1. Subir la hoja (lo haces una vez)
 
-1. Entra en [sheets.google.com](https://sheets.google.com) con la cuenta de Google que vaya a usar Jorge.
-2. **Archivo › Importar › Subir** y elige `catalogo-plantilla.csv` (está en esta carpeta).
-   En "Ubicación de importación" elige **Reemplazar hoja de cálculo**.
-3. Ponle de nombre algo como *Stock Drip Aroma*.
-4. Comparte la hoja con Jorge (botón **Compartir**) con permiso de **Editor**.
+1. Entra en [drive.google.com](https://drive.google.com) con tu cuenta de Google.
+2. Arrastra el archivo **Stock Drip Aroma.xlsx**.
+3. Haz doble clic en él y, arriba, **Archivo › Guardar como Hojas de cálculo de Google**.
+   (Se crea una copia en formato Google; esa es la buena. El .xlsx lo puedes borrar.)
 
-## 2. Publicarla para la web (lo haces una vez)
+## 2. Compartirla y conectarla (lo haces una vez)
 
-1. **Archivo › Compartir › Publicar en la web**.
-2. En el primer desplegable elige la hoja (normalmente *Hoja 1*), y en el segundo **Valores separados por comas (.csv)**.
-3. Pulsa **Publicar** y copia el enlace (termina en `output=csv`).
-4. Pégalo en `config.js`:
+1. En la hoja, botón **Compartir**:
+   - Añade el Gmail de Jorge como **Editor**.
+   - En "Acceso general" elige **Cualquier persona con el enlace · Lector** (la web necesita poder leerla).
+2. Copia la dirección de la hoja del navegador (`https://docs.google.com/spreadsheets/d/…/edit`)
+   y pégala en `config.js`:
    ```js
-   hojaStock: 'https://docs.google.com/spreadsheets/d/e/XXXXXXXX/pub?output=csv',
+   hojaStock: 'https://docs.google.com/spreadsheets/d/XXXXXXXX/edit',
    ```
-5. `git add .` → `git commit -m "Conectar hoja de stock"` → `git push`
+3. `git add .` → `git commit -m "Conectar hoja de stock"` → `git push`
 
 ## 3. Columnas de la hoja
 
@@ -40,12 +40,12 @@ Solo se muestran los productos con **stock = SI**. Si pones **NO**, desaparecen 
 | foto       | Ruta de la foto en `img/` **o** un enlace a una imagen | `img/mujer-07.jpg` |
 | stock      | `SI` o `NO` | `SI` |
 
-**Truco para Jorge:** en la columna *stock*, selecciónala → **Insertar › Desplegable** con las opciones SI / NO.
-Así cambiarlo desde el móvil es un toque.
+La columna *stock* ya tiene un desplegable SI / NO (verde / rojo) y *categoria* otro con las categorías,
+así que desde el móvil es un toque. En la pestaña **Instrucciones** hay un resumen de cuántos hay disponibles.
 
 ## 4. Cosas a saber
 
-- Google tarda **unos 5 minutos** en actualizar la versión publicada después de un cambio.
+- Los cambios se ven al recargar la web (como mucho 1-2 minutos).
 - Para **añadir** un producto: nueva fila. Para **quitarlo del todo**: borra la fila. Para **ocultarlo un tiempo**: stock = NO.
 - Una categoría sin productos con stock desaparece sola de las pestañas.
 - Si la hoja no carga (sin conexión, enlace mal puesto…), la web usa `productos.js` como copia de respaldo.

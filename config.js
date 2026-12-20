@@ -11,7 +11,7 @@ const CONFIG = {
   // Enlace CSV de la hoja de Google Sheets con el stock.
   // Déjalo en '' para usar productos.js.
   // Cómo conseguirlo: mira GUIA-STOCK.md
-  hojaStock: '',
+  hojaStock: 'https://docs.google.com/spreadsheets/d/156Yki0Zyj9P0scASwGF1B5J20FY_48Vcc3-asG0FZTU/edit',
 
   // Texto de la barra superior
   aviso: 'Pedidos por WhatsApp e Instagram · Envío aparte',
