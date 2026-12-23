@@ -217,6 +217,7 @@ function pintarResenas(filas) {
 // =====================================================
 (async function iniciar() {
   $('#aviso').textContent = CONFIG.aviso;
+  $$('[data-icono]').forEach((el) => { el.innerHTML = icono(el.dataset.icono); });
   $('#anio').textContent = new Date().getFullYear();
   $$('[data-wa]').forEach((a) => { a.href = enlaceWhatsApp(CONFIG.mensajeGeneral); });
   $$('[data-ig]').forEach((a) => { a.href = `https://instagram.com/${CONFIG.instagram}`; });

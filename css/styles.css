@@ -71,10 +71,24 @@ img { display: block; max-width: 100%; }
 .portada h1 { font-family: var(--serif); font-weight: 400; font-size: 76px; line-height: 1.04; max-width: 860px; }
 .portada h1 em { font-style: italic; color: var(--acento); }
 .portada-sub { max-width: 560px; font-size: 16px; line-height: 1.75; color: var(--texto-suave); }
-.portada .btn { margin-top: 8px; }
+.portada-botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+
+/* ===== Las dos tiendas ===== */
+.tiendas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-top: 72px; }
+.tienda-card {
+  display: flex; flex-direction: column; gap: 22px; padding: 40px;
+  border: 1px solid var(--borde); background: radial-gradient(circle at 85% 15%, #1c1a16 0%, var(--superficie) 55%);
+  transition: border-color .3s;
+}
+.tienda-card:hover { border-color: #4a4337; color: var(--texto); }
+.tienda-icono { width: 56px; color: var(--acento); }
+.tienda-icono svg { width: 100%; height: auto; display: block; }
+.tienda-card h2 { font-family: var(--serif); font-weight: 400; font-size: 40px; margin: 8px 0 10px; }
+.tienda-card p:not(.eyebrow) { font-size: 15px; line-height: 1.7; color: var(--texto-suave); max-width: 440px; }
+.tienda-enlace { margin-top: auto; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--acento); }
 
 /* ===== Catálogo ===== */
-.catalogo { padding-top: 96px; padding-bottom: 104px; }
+.catalogo { padding-top: 88px; padding-bottom: 104px; }
 .seccion-cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 44px; }
 .contador { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--texto-tenue); }
 .estado { padding: 64px 0; text-align: center; color: var(--texto-suave); }
@@ -198,6 +212,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(3px); }
   .tarjeta h3 { font-size: 19px; }
   .tarjeta-acciones .btn { padding: 0 10px; letter-spacing: .12em; }
   .pasos, .resenas-lista { grid-template-columns: 1fr; gap: 28px; }
+  .tiendas { grid-template-columns: 1fr; gap: 14px; padding-top: 40px; }
+  .tienda-card { padding: 28px; }
+  .tienda-card h2 { font-size: 32px; }
   .ficha { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; border: 0; }
   .ficha h2 { font-size: 36px; }
   .pie-columnas { gap: 40px; }

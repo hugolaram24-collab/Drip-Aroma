@@ -13,9 +13,24 @@ const CONFIG = {
   // "Cualquier persona con el enlace · Lector".
   hoja: 'https://docs.google.com/spreadsheets/d/156Yki0Zyj9P0scASwGF1B5J20FY_48Vcc3-asG0FZTU/edit',
 
-  // Texto de la barra superior
-  aviso: 'Pago seguro · Recibes tu proveedor en el correo al momento',
+  // Textos de la barra superior
+  aviso: 'Perfumes por WhatsApp · Proveedores con descarga inmediata',
+  avisoPerfumes: 'Pedidos por WhatsApp e Instagram · Envío aparte',
+
+  // Mensaje de WhatsApp con el pedido de la bolsa de perfumes
+  mensajePedido: (lineas, total) =>
+    `¡Hola Drip Aroma! 👋 Quiero hacer este pedido:\n\n${lineas}\n\n*Total: ${total}* (+ envío)\n\n¿Está todo disponible?`,
 
   // Mensaje de los botones de WhatsApp
-  mensajeGeneral: '¡Hola Drip Aroma! 👋 Tengo una duda sobre los proveedores.',
+  mensajeGeneral: '¡Hola Drip Aroma! 👋 Tengo una duda.',
+};
+
+// Categorías de perfumes (pestaña "Stock" de la hoja). El orden es el de las pestañas.
+const CATEGORIAS = {
+  mujer:   { nombre: 'Mujer',    titulo: 'Colección Mujer' },
+  hombre:  { nombre: 'Hombre',   titulo: 'Colección Hombre' },
+  unisex:  { nombre: 'Unisex',   titulo: 'Colección Unisex' },
+  estuche: { nombre: 'Estuches', titulo: 'Estuches de regalo' },
+  suelto:  { nombre: 'Sueltos',  titulo: 'Sueltos' },
+  pack:    { nombre: 'Packs',    titulo: 'Packs' },
 };
