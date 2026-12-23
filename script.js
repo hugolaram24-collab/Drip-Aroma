@@ -1,31 +1,45 @@
 // =====================================================
-//  DRIP AROMA — lógica de la tienda
-//  (no hace falta tocar este archivo: la configuración
-//   está en config.js y el catálogo en la hoja de stock
-//   o en productos.js)
+//  DRIP AROMA — tienda de proveedores
+//  No hace falta tocar este archivo: los productos y las
+//  reseñas se cambian en la hoja de Google, y los datos
+//  de contacto en config.js.
 // =====================================================
 
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => document.querySelectorAll(sel);
-
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
 const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 const euros = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
-const dosCifras = (n) => String(n).padStart(2, '0');
-const enlaceWhatsApp = (texto) => `https://wa.me/${CONFIG.telefono}?text=${encodeURIComponent(texto)}`;
+const numero = (v) => {
+  const n = parseFloat(String(v ?? '').replace(/[^\d,.-]/g, '').replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+const enlaceWhatsApp = (t) => `https://wa.me/${CONFIG.telefono}?text=${encodeURIComponent(t)}`;
+const esSi = (v) => ['si', 'sí', 's', 'x', '1', 'true', 'yes'].includes(String(v ?? '').trim().toLowerCase());
 
-let catalogo = [];          // productos con stock
-let categoriaActiva = null;
-let fichaActual = null;     // índice dentro de la categoría activa
-let cantidadFicha = 1;
+let proveedores = [];
 
 // =====================================================
-//  1. Cargar el catálogo (Google Sheets o productos.js)
+//  Iconos (se usan si el producto no tiene imagen)
+// =====================================================
+const ICONOS = {
+  perfume: '<rect x="18" y="26" width="28" height="30" rx="5"/><rect x="25" y="17" width="14" height="9" rx="1.5"/><path d="M29 17v-5h6v5"/><path d="M24 40h16"/>',
+  accesorios: '<path d="M16 26h32l-3 28H19z"/><path d="M24 26v-4a8 8 0 0 1 16 0v4"/><path d="M22 34h20"/>',
+  relojes: '<circle cx="32" cy="32" r="13"/><path d="M32 25v7l5 3"/><path d="M25 21l2-10h10l2 10M25 43l2 10h10l2-10"/>',
+  tecnologia: '<rect x="20" y="10" width="24" height="44" rx="4"/><path d="M29 15h6"/><circle cx="32" cy="48" r="1.6"/>',
+  ropa: '<path d="M24 12l-12 7 5 10 5-3v28h20V26l5 3 5-10-12-7a8 8 0 0 1-16 0z"/>',
+  nfc: '<rect x="12" y="18" width="40" height="28" rx="4"/><path d="M40 27a7 7 0 0 1 0 10M44 24a11 11 0 0 1 0 16"/><path d="M18 38h12"/>',
+  zapatillas: '<path d="M10 44v-8l10-14 6 6 10 3 12 4a6 6 0 0 1 6 6v3z"/><path d="M10 44h44M26 28l-4 5M32 31l-3 4"/>',
+  pack: '<path d="M32 10l20 10-20 10-20-10z"/><path d="M12 30l20 10 20-10"/><path d="M12 40l20 10 20-10"/>',
+};
+const icono = (nombre) => `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[nombre] || ICONOS.pack}</svg>`;
+
+// =====================================================
+//  1. Cargar datos de la hoja (o del respaldo)
 // =====================================================
 function leerCSV(texto) {
-  const filas = [];
-  let fila = [], campo = '', comillas = false;
+  const filas = []; let fila = [], campo = '', comillas = false;
   for (let i = 0; i < texto.length; i++) {
     const c = texto[i];
     if (comillas) {
@@ -38,289 +52,182 @@ function leerCSV(texto) {
     else if (c !== '\r') campo += c;
   }
   if (campo || fila.length) { fila.push(campo); filas.push(fila); }
-  const cabecera = filas.shift().map((h) => h.trim().toLowerCase());
-  return filas
-    .filter((f) => f.some((v) => v.trim()))
-    .map((f) => Object.fromEntries(cabecera.map((h, i) => [h, (f[i] ?? '').trim()])));
+  const cab = (filas.shift() || []).map((h) => h.trim().toLowerCase());
+  return filas.filter((f) => f.some((v) => v.trim()))
+    .map((f) => Object.fromEntries(cab.map((h, i) => [h, (f[i] ?? '').trim()])));
 }
 
-const hayStock = (v) => {
-  if (typeof v === 'boolean') return v;
-  return ['si', 'sí', 's', 'x', '1', 'true', 'yes'].includes(String(v).trim().toLowerCase());
+function urlPestana(pestana) {
+  const id = CONFIG.hoja.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/);
+  if (!id) return null;
+  return `https://docs.google.com/spreadsheets/d/${id[1]}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(pestana)}&t=${Date.now()}`;
+}
+
+async function leerPestana(pestana, respaldo) {
+  const url = CONFIG.hoja && urlPestana(pestana);
+  if (!url) return respaldo;
+  try {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    return leerCSV(await r.text());
+  } catch (e) {
+    console.warn(`No se pudo leer la pestaña "${pestana}"; uso el respaldo`, e);
+    return respaldo;
+  }
+}
+
+// Acepta la clave de Payhip ("RGsF") o el enlace completo (https://payhip.com/b/RGsF)
+const clavePayhip = (v) => {
+  const t = String(v ?? '').trim();
+  const m = t.match(/payhip\.com\/b\/([A-Za-z0-9]+)/);
+  return m ? m[1] : (/^[A-Za-z0-9]{3,12}$/.test(t) ? t : '');
 };
 
-function normalizar(p) {
-  const categoria = String(p.categoria || '').trim().toLowerCase();
+function normalizar(p, i) {
   return {
-    numero: parseInt(p.numero, 10) || 0,
-    nombre: String(p.nombre || '').trim(),
-    categoria,
-    precio: parseFloat(String(p.precio).replace(',', '.')) || 0,
-    ml: String(p.ml || '').trim(),
-    notas: String(p.notas || '').trim(),
-    foto: String(p.foto || '').trim(),
-    stock: hayStock(p.stock),
-    id: `${categoria}-${parseInt(p.numero, 10) || 0}`,
+    id: p.id || `p${i}`,
+    nombre: p.nombre || 'Proveedor',
+    icono: (p.icono || 'pack').toLowerCase(),
+    precio: numero(p.precio),
+    antes: numero(p.precio_antes),
+    etiqueta: p.etiqueta || '',
+    descripcion: p.descripcion || '',
+    incluye: String(p.incluye || '').split(/\s*[|\n]\s*/).filter(Boolean),
+    imagen: p.imagen || '',
+    payhip: clavePayhip(p.payhip),
+    activo: esSi(p.activo),
   };
 }
 
-// Acepta el enlace normal de la hoja (…/spreadsheets/d/ID/edit) o uno publicado como CSV
-function enlaceCSV(enlace) {
-  const id = enlace.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/);
-  if (id) {
-    return `https://docs.google.com/spreadsheets/d/${id[1]}/gviz/tq?tqx=out:csv&headers=1&sheet=Stock`;
-  }
-  return enlace;
-}
-
-async function cargarCatalogo() {
-  let lista = PRODUCTOS;
-  if (CONFIG.hojaStock) {
-    try {
-      const base = enlaceCSV(CONFIG.hojaStock);
-      const url = base + (base.includes('?') ? '&' : '?') + 't=' + Date.now();
-      const r = await fetch(url, { cache: 'no-store' });
-      if (!r.ok) throw new Error(r.status);
-      lista = leerCSV(await r.text());
-    } catch (e) {
-      console.warn('No se pudo leer la hoja de stock; uso productos.js', e);
-    }
-  }
-  catalogo = lista.map(normalizar).filter((p) => p.stock && CATEGORIAS[p.categoria]);
-}
-
 // =====================================================
-//  2. Pestañas y navegación por categorías
+//  2. Pintar el catálogo
 // =====================================================
-const categoriasConStock = () => Object.keys(CATEGORIAS).filter((c) => catalogo.some((p) => p.categoria === c));
-const deCategoria = (c) => catalogo.filter((p) => p.categoria === c).sort((a, b) => a.numero - b.numero);
-
-function pintarNavegacion() {
-  const cats = categoriasConStock();
-  $('#pestanas').innerHTML = cats.map((c) => `
-    <button class="pestana" role="tab" data-cat="${c}">
-      ${CATEGORIAS[c].nombre} <span>${deCategoria(c).length}</span>
-    </button>`).join('');
-  $('#nav-principal').innerHTML = cats.slice(0, 2).map((c) =>
-    `<a href="#${c}" data-cat="${c}">${CATEGORIAS[c].nombre}</a>`).join('')
-    + (cats.length > 2 ? '<a href="#tienda" class="nav-mas">Más</a>' : '');
-  $('#pie-categorias').innerHTML = cats.map((c) =>
-    `<a href="#${c}" data-cat="${c}">${CATEGORIAS[c].nombre}</a>`).join('');
-
-  $$('[data-cat]').forEach((el) => el.addEventListener('click', (e) => {
-    e.preventDefault();
-    elegirCategoria(el.dataset.cat, true);
-  }));
-}
-
-function elegirCategoria(cat, desplazar = false) {
-  if (!CATEGORIAS[cat] || !deCategoria(cat).length) cat = categoriasConStock()[0];
-  if (!cat) return;
-  categoriaActiva = cat;
-  $$('.pestana').forEach((b) => {
-    const activa = b.dataset.cat === cat;
-    b.classList.toggle('activa', activa);
-    b.setAttribute('aria-selected', activa);
-  });
-  history.replaceState(null, '', `#${cat}`);
-  pintarRejilla();
-  if (desplazar) $('#tienda').scrollIntoView({ behavior: 'smooth' });
-}
-
-// =====================================================
-//  3. Rejilla de productos
-// =====================================================
-const tituloProducto = (p) => `Nº ${dosCifras(p.numero)}`;
-
-function fotoHTML(p, clase = 'foto') {
-  return `<div class="${clase}">
-    <span class="foto-vacia">${tituloProducto(p)}</span>
-    ${p.foto ? `<img src="${escapar(p.foto)}" alt="${escapar(p.nombre || tituloProducto(p))}" loading="lazy" onerror="this.remove()">` : ''}
+function mediaHTML(p, grande = false) {
+  return `<div class="media ${grande ? 'media-grande' : ''}">
+    <span class="media-icono">${icono(p.icono)}</span>
+    ${p.imagen ? `<img src="${escapar(p.imagen)}" alt="${escapar(p.nombre)}" loading="lazy" onerror="this.remove()">` : ''}
+    ${p.etiqueta ? `<span class="insignia">${escapar(p.etiqueta)}</span>` : ''}
   </div>`;
 }
 
-function pintarRejilla() {
-  const lista = deCategoria(categoriaActiva);
-  const nombre = CATEGORIAS[categoriaActiva].titulo;
-  const [primera, ...resto] = nombre.split(' ');
-  $('#titulo-coleccion').innerHTML = resto.length ? `${primera} <em>${resto.join(' ')}</em>` : `<em>${nombre}</em>`;
-  $('#contador').textContent = `${lista.length} ${lista.length === 1 ? 'fragancia' : 'fragancias'} disponibles`;
+function precioHTML(p) {
+  if (!p.precio) return '<span class="precio-pronto">Próximamente</span>';
+  const descuento = p.antes && p.antes > p.precio ? Math.round((1 - p.precio / p.antes) * 100) : 0;
+  return `${p.antes && p.antes > p.precio ? `<s>${euros(p.antes)}</s>` : ''}
+    <strong>${euros(p.precio)}</strong>
+    ${descuento ? `<span class="descuento">−${descuento}%</span>` : ''}`;
+}
+
+const sePuedeComprar = (p) => Boolean(p.precio && p.payhip);
+
+function botonCompra(p, clase = '') {
+  if (!sePuedeComprar(p)) {
+    return `<span class="btn btn-borde btn-off ${clase}" aria-disabled="true">Próximamente</span>`;
+  }
+  return `<a href="https://payhip.com/b/${p.payhip}" class="payhip-buy-button btn btn-claro ${clase}"
+    data-theme="none" data-product="${p.payhip}" target="_blank" rel="noopener">Comprar →</a>`;
+}
+
+function pintarCatalogo() {
+  const lista = proveedores.filter((p) => p.activo);
+  $('#contador').textContent = `${lista.length} ${lista.length === 1 ? 'proveedor' : 'proveedores'}`;
+  if (!lista.length) {
+    $('#estado').textContent = 'Muy pronto habrá proveedores disponibles. Escríbenos por WhatsApp.';
+    return;
+  }
+  $('#estado').hidden = true;
 
   $('#rejilla').innerHTML = lista.map((p, i) => `
     <article class="tarjeta">
-      <button class="tarjeta-abrir" data-i="${i}" aria-label="Ver ${tituloProducto(p)}">
-        ${fotoHTML(p)}
-      </button>
+      <button class="tarjeta-abrir" data-i="${i}" aria-label="Ver ${escapar(p.nombre)}">${mediaHTML(p)}</button>
       <div class="tarjeta-info">
-        <div>
-          <h3>${tituloProducto(p)}${p.nombre ? ` <span>${escapar(p.nombre)}</span>` : ''}</h3>
-          <p class="tarjeta-precio">${euros(p.precio)}</p>
-        </div>
-        <button class="tarjeta-anadir" data-anadir="${escapar(p.id)}" aria-label="Añadir ${tituloProducto(p)} a la bolsa">+ Añadir</button>
+        <h3><button class="tarjeta-titulo" data-i="${i}">${escapar(p.nombre)}</button></h3>
+        <p class="tarjeta-precio">${precioHTML(p)}</p>
+      </div>
+      <div class="tarjeta-acciones">
+        <button class="btn btn-borde btn-ancho" data-i="${i}">Ver detalles</button>
+        ${botonCompra(p, 'btn-ancho')}
       </div>
     </article>`).join('');
 
-  $$('.tarjeta-abrir').forEach((b) => b.addEventListener('click', () => abrirFicha(+b.dataset.i)));
-  $$('[data-anadir]').forEach((b) => b.addEventListener('click', () => anadir(b.dataset.anadir, 1)));
+  $$('#rejilla [data-i]').forEach((b) => b.addEventListener('click', () => abrirFicha(lista[+b.dataset.i])));
+  activarPayhip();
 }
 
 // =====================================================
-//  4. Ficha de producto
+//  3. Ficha de producto
 // =====================================================
-function abrirFicha(i) {
-  const lista = deCategoria(categoriaActiva);
-  fichaActual = (i + lista.length) % lista.length;
-  const p = lista[fichaActual];
-  cantidadFicha = 1;
-
-  $('#ficha-foto').innerHTML = fotoHTML(p, 'foto foto-grande');
-  $('#ficha-cat').textContent = CATEGORIAS[p.categoria].titulo;
-  $('#ficha-titulo').textContent = tituloProducto(p);
-  $('#ficha-nombre').textContent = p.nombre;
-  $('#ficha-precio').textContent = euros(p.precio);
-  $('#ficha-datos').innerHTML = [
-    p.ml && `<div><dt>Formato</dt><dd>${escapar(p.ml)}</dd></div>`,
-    p.notas && `<div><dt>Notas</dt><dd>${escapar(p.notas)}</dd></div>`,
-  ].filter(Boolean).join('');
-  $('#ficha-cantidad').textContent = cantidadFicha;
-  const varios = lista.length > 1;
-  $('#ficha-ant').hidden = !varios;
-  $('#ficha-sig').hidden = !varios;
-
+function abrirFicha(p) {
+  $('#ficha-media').innerHTML = mediaHTML(p, true);
+  $('#ficha-etiqueta').textContent = p.etiqueta || 'Proveedor';
+  $('#ficha-titulo').textContent = p.nombre;
+  $('#ficha-precio').innerHTML = precioHTML(p);
+  $('#ficha-desc').textContent = p.descripcion;
+  $('#ficha-incluye').innerHTML = p.incluye.length
+    ? `<p class="etiqueta">¿Qué incluye?</p><ul>${p.incluye.map((x) => `<li>${escapar(x)}</li>`).join('')}</ul>`
+    : '';
+  $('#ficha-comprar').innerHTML = botonCompra(p, 'btn-ancho');
   if (!$('#ficha').open) $('#ficha').showModal();
+  activarPayhip();
 }
 
-$('#ficha-menos').addEventListener('click', () => {
-  cantidadFicha = Math.max(1, cantidadFicha - 1);
-  $('#ficha-cantidad').textContent = cantidadFicha;
-});
-$('#ficha-mas').addEventListener('click', () => {
-  cantidadFicha = Math.min(20, cantidadFicha + 1);
-  $('#ficha-cantidad').textContent = cantidadFicha;
-});
-$('#ficha-anadir').addEventListener('click', () => {
-  const p = deCategoria(categoriaActiva)[fichaActual];
-  anadir(p.id, cantidadFicha);
-  $('#ficha').close();
-});
-$('#ficha-ant').addEventListener('click', () => abrirFicha(fichaActual - 1));
-$('#ficha-sig').addEventListener('click', () => abrirFicha(fichaActual + 1));
+$$('dialog').forEach((d) => d.addEventListener('click', (e) => {
+  if (e.target === d || e.target.closest('[data-cerrar]')) d.close();
+}));
 
 // =====================================================
-//  5. Bolsa (se guarda en el navegador)
+//  4. Payhip: carga su script cuando ya hay botones
+//     (sin él, el botón abre la página de pago de Payhip)
 // =====================================================
-let bolsa = {};
-try { bolsa = JSON.parse(localStorage.getItem('drip-bolsa')) || {}; } catch { bolsa = {}; }
-
-function guardarBolsa() {
-  try { localStorage.setItem('drip-bolsa', JSON.stringify(bolsa)); } catch { /* sin almacenamiento */ }
-  pintarBolsa();
-}
-
-function anadir(id, cantidad) {
-  bolsa[id] = Math.min(20, (bolsa[id] || 0) + cantidad);
-  guardarBolsa();
-  const p = catalogo.find((x) => x.id === id);
-  avisar(`${tituloProducto(p)} añadido a la bolsa`);
-  $('#bolsa-num').classList.remove('salto'); void $('#bolsa-num').offsetWidth;
-  $('#bolsa-num').classList.add('salto');
-}
-
-function lineasBolsa() {
-  return Object.entries(bolsa)
-    .map(([id, n]) => ({ p: catalogo.find((x) => x.id === id), n }))
-    .filter((l) => l.p && l.n > 0); // si algo se quedó sin stock, desaparece
-}
-
-function pintarBolsa() {
-  const lineas = lineasBolsa();
-  const unidades = lineas.reduce((s, l) => s + l.n, 0);
-  const total = lineas.reduce((s, l) => s + l.n * l.p.precio, 0);
-  $('#bolsa-num').textContent = unidades;
-
-  if (!lineas.length) {
-    $('#bolsa-lista').innerHTML = '<p class="bolsa-vacia">Tu bolsa está vacía.</p>';
-    $('#bolsa-pie').hidden = true;
+let payhipCargado = false;
+function activarPayhip() {
+  if (!document.querySelector('.payhip-buy-button')) return;
+  if (payhipCargado && window.Payhip && Payhip.Checkout && Payhip.Checkout.init) {
+    try { Payhip.Checkout.init(); } catch { /* el enlace normal sigue funcionando */ }
     return;
   }
-  $('#bolsa-pie').hidden = false;
-  $('#bolsa-lista').innerHTML = lineas.map(({ p, n }) => `
-    <div class="linea">
-      ${fotoHTML(p, 'foto foto-mini')}
-      <div class="linea-info">
-        <p class="etiqueta">${CATEGORIAS[p.categoria].nombre}</p>
-        <p class="linea-titulo">${tituloProducto(p)}${p.nombre ? ` · ${escapar(p.nombre)}` : ''}</p>
-        <div class="cantidad cantidad-mini">
-          <button data-menos="${escapar(p.id)}" aria-label="Quitar uno">−</button>
-          <span>${n}</span>
-          <button data-mas="${escapar(p.id)}" aria-label="Añadir uno">+</button>
-        </div>
-      </div>
-      <div class="linea-dcha">
-        <p>${euros(p.precio * n)}</p>
-        <button class="linea-quitar" data-quitar="${escapar(p.id)}">Quitar</button>
-      </div>
-    </div>`).join('');
-  $('#bolsa-total').textContent = euros(total);
-
-  const texto = lineas.map(({ p, n }) =>
-    `• ${n} × ${CATEGORIAS[p.categoria].nombre} ${tituloProducto(p)}${p.nombre ? ` (${p.nombre})` : ''} — ${euros(p.precio * n)}`
-  ).join('\n');
-  $('#bolsa-pedir').href = enlaceWhatsApp(CONFIG.mensajePedido(texto, euros(total)));
-
-  $$('[data-menos]').forEach((b) => b.addEventListener('click', () => {
-    bolsa[b.dataset.menos]--; if (bolsa[b.dataset.menos] <= 0) delete bolsa[b.dataset.menos]; guardarBolsa();
-  }));
-  $$('[data-mas]').forEach((b) => b.addEventListener('click', () => {
-    bolsa[b.dataset.mas] = Math.min(20, bolsa[b.dataset.mas] + 1); guardarBolsa();
-  }));
-  $$('[data-quitar]').forEach((b) => b.addEventListener('click', () => {
-    delete bolsa[b.dataset.quitar]; guardarBolsa();
-  }));
+  if (payhipCargado) return;
+  payhipCargado = true;
+  const s = document.createElement('script');
+  s.src = 'https://payhip.com/payhip.js';
+  s.async = true;
+  document.body.appendChild(s);
 }
 
-$('#abrir-bolsa').addEventListener('click', () => $('#bolsa').showModal());
-
-// Cerrar ventanas: botón ×, "volver", o clic fuera
-$$('dialog').forEach((d) => {
-  d.addEventListener('click', (e) => {
-    if (e.target === d || e.target.closest('[data-cerrar]')) d.close();
-  });
-});
-
 // =====================================================
-//  6. Avisos, enlaces y arranque
+//  5. Reseñas (solo las de la hoja con activo = SI)
 // =====================================================
-let temporizador;
-function avisar(texto) {
-  const t = $('#toast');
-  t.textContent = texto;
-  t.classList.add('visible');
-  clearTimeout(temporizador);
-  temporizador = setTimeout(() => t.classList.remove('visible'), 2200);
+function pintarResenas(filas) {
+  const lista = filas.filter((r) => esSi(r.activo) && r.texto);
+  if (!lista.length) return;
+  $('#resenas').hidden = false;
+  $('#resenas-lista').innerHTML = lista.map((r) => {
+    const n = Math.max(0, Math.min(5, parseInt(r.estrellas, 10) || 0));
+    return `<figure class="resena">
+      ${r.foto ? `<img src="${escapar(r.foto)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+      ${n ? `<p class="estrellas" aria-label="${n} de 5 estrellas">${'★'.repeat(n)}<span>${'★'.repeat(5 - n)}</span></p>` : ''}
+      <blockquote>${escapar(r.texto)}</blockquote>
+      <figcaption>${escapar(r.nombre)}${r.fecha ? ` · ${escapar(r.fecha)}` : ''}</figcaption>
+    </figure>`;
+  }).join('');
 }
 
-function pintarEnlaces() {
+// =====================================================
+//  6. Arranque
+// =====================================================
+(async function iniciar() {
   $('#aviso').textContent = CONFIG.aviso;
   $('#anio').textContent = new Date().getFullYear();
   $$('[data-wa]').forEach((a) => { a.href = enlaceWhatsApp(CONFIG.mensajeGeneral); });
   $$('[data-ig]').forEach((a) => { a.href = `https://instagram.com/${CONFIG.instagram}`; });
   $$('[data-ig-dm]').forEach((a) => { a.href = `https://ig.me/m/${CONFIG.instagram}`; });
   $$('[data-ig-usuario]').forEach((el) => { el.textContent = `@${CONFIG.instagram}`; });
-  $('#logo').addEventListener('click', (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-}
 
-(async function iniciar() {
-  pintarEnlaces();
-  await cargarCatalogo();
-  if (!catalogo.length) {
-    $('#estado').textContent = 'Ahora mismo no hay productos disponibles. Escríbenos por WhatsApp.';
-    pintarBolsa();
-    return;
-  }
-  $('#estado').hidden = true;
-  pintarNavegacion();
-  const desdeEnlace = location.hash.slice(1);
-  elegirCategoria(desdeEnlace, Boolean(CATEGORIAS[desdeEnlace]));
-  pintarBolsa();
+  const [filasProv, filasRes] = await Promise.all([
+    leerPestana('Proveedores', PROVEEDORES_RESPALDO),
+    leerPestana('Reseñas', RESENAS_RESPALDO),
+  ]);
+  proveedores = filasProv.map(normalizar);
+  pintarCatalogo();
+  pintarResenas(filasRes);
 })();
